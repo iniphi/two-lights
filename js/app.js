@@ -5,6 +5,7 @@ import { develop } from './develop.js';
 import { paint, patch, underLight, warmth, matches, hexOf, CARD, labelFor, chooseLights, underRoomLight } from './light.js';
 import { isLaptopHost } from './art.js';
 import { initArt } from './artpage.js';
+import { checkCameras } from './diag.js';
 import { saveCanvas, shareCanvas, canShareFiles, stamp } from './share.js';
 
 const LIGHTS = ['torch light', 'room light'];
@@ -217,6 +218,19 @@ $('send').onclick = async () => {
 $('again').onclick = () => { result = null; white = null; start(); };
 
 const art = initArt({ session: () => session, result: () => result, drop: () => { session = null; }, open: (id, opts) => (globalThis.twoLightsCamera ?? openCamera)($('video'), id, undefined, opts), restart: () => start() });
+// The camera check: the live camera is let go first, since a phone opens one camera at a time.
+$('check').onclick = async () => {
+  $('check').disabled = true;
+  $('check-out').hidden = false;
+  $('check-out').textContent = 'Checking each camera in turn.';
+  if (session) { const s = session; session = null; await release(s); }
+  try { $('check-out').textContent = (await checkCameras()).join('\n'); }
+  catch (e) { $('check-out').textContent = `The check stopped: ${e?.name ?? 'error'}`; }
+  $('check').disabled = false;
+  $('check-copy').hidden = !navigator.clipboard?.writeText;
+  start();
+};
+$('check-copy').onclick = () => navigator.clipboard.writeText($('check-out').textContent).then(() => say('The check is copied.'), () => say('Copying did not work. Take a screenshot instead.'));
 listCaps();
 start().finally(() => { document.documentElement.dataset.ready = 'yes'; });
 addEventListener('pagehide', () => { if (session) release(session); });

@@ -79,3 +79,5 @@ input[type=range] { flex: 1 1 8rem; accent-color: var(--blue); min-height: 44px;
 @media (min-width: 820px) {
   #result { display: grid; grid-template-columns: minmax(0, 61.8fr) minmax(0, 38.2fr); gap: 34px; align-items: start; }
 }
+
+#check-out { white-space: pre-wrap; font: 12px/1.5 'Space Mono', ui-monospace, monospace; max-height: 60vh; overflow: auto; }

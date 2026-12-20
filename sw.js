@@ -1,7 +1,7 @@
 // Keeps the page's own files so it opens with no network. Network first, so a new version is never hidden by an old one.
-const CACHE = 'two-lights-2';
+const CACHE = 'two-lights-3';
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
-  'js/app.js', 'js/art.js', 'js/artpage.js', 'js/camera.js', 'js/develop.js', 'js/dom.js', 'js/light.js', 'js/share.js'];
+  'js/app.js', 'js/art.js', 'js/artpage.js', 'js/camera.js', 'js/develop.js', 'js/diag.js', 'js/dom.js', 'js/light.js', 'js/share.js'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

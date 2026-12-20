@@ -41,7 +41,7 @@ const KEPT = 'two-lights-camera';
 
 /** Some phones say what a camera can do only once it is running, or once asked for photo settings. */
 async function wake(track) {
-  try { if (globalThis.ImageCapture) await new globalThis.ImageCapture(track).getPhotoCapabilities(); } catch { /* not every phone has it */ }
+  try { if (globalThis.ImageCapture) await Promise.race([new globalThis.ImageCapture(track).getPhotoCapabilities(), sleep(2000)]); } catch { /* not every phone has it */ }
   for (let i = 0; i < 10 && !allows(track).torch; i++) await sleep(100);
 }
 

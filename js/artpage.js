@@ -71,11 +71,14 @@ export function initArt(ctx) {
         // A phone may hide its zoom lens behind the main camera and switch to it when zoomed in far enough.
         // With fewer than three cameras visible, the first that can zoom gives one more frame at its furthest.
         const zoom = got.session.track.getCapabilities?.().zoom;
-        if (devices.length < 3 && !labels.some(l => /zoomed/.test(l)) && zoom?.max >= 2) {
+        // Zoomed out below 1x, a phone may switch to its super-wide lens; zoomed right in, to its zoom lens.
+        const ends = devices.length < 3 && !labels.some(l => /zoomed/.test(l)) && zoom
+          ? [zoom.min < 1 && ['out', zoom.min], zoom.max >= 2 && ['in', zoom.max]].filter(Boolean) : [];
+        for (const [way, at] of ends) {
           try {
-            await got.session.track.applyConstraints({ advanced: [{ zoom: zoom.max }] });
+            await got.session.track.applyConstraints({ advanced: [{ zoom: at }] });
             await sleep(700);
-            shots.push(await got.session.grab()); labels.push(`${d.label || 'Camera'}, zoomed to ${Math.round(zoom.max * 10) / 10}x`);
+            shots.push(await got.session.grab()); labels.push(`${d.label || 'Camera'}, zoomed ${way} to ${Math.round(at * 10) / 10}x`);
           } catch { /* this camera would not zoom after all */ }
         }
         await release(got.session);
@@ -83,7 +86,7 @@ export function initArt(ctx) {
     } finally { ctx.restart(); }
     if (shots.length < 2) return say('Fewer than two cameras gave a picture.');
     put(shots, labels); last = 'cams';
-    say(`${shots.length} cameras, one frame each, one after another.`);
+    say(`${shots.length} frames from ${devices.length} cameras, one after another.`);
   });
 
   $('art-save').onclick = () => saveCanvas($('art-pic'), `two-lights-art-${stamp()}.png`);
