@@ -64,10 +64,20 @@ export function initArt(ctx) {
     try {
       for (const d of devices.slice(0, 3)) {
         say(`Taking a frame from ${d.label || 'a camera'}.`);
-        const got = await ctx.open(d.deviceId);
+        const got = await ctx.open(d.deviceId, { zoom: true });
         if (got.problem) { say(got.problem); continue; }
         await sleep(400);
         shots.push(await got.session.grab()); labels.push(d.label || `Camera ${shots.length}`);
+        // A phone may hide its zoom lens behind the main camera and switch to it when zoomed in far enough.
+        // With fewer than three cameras visible, the first that can zoom gives one more frame at its furthest.
+        const zoom = got.session.track.getCapabilities?.().zoom;
+        if (devices.length < 3 && !labels.some(l => /zoomed/.test(l)) && zoom?.max >= 2) {
+          try {
+            await got.session.track.applyConstraints({ advanced: [{ zoom: zoom.max }] });
+            await sleep(700);
+            shots.push(await got.session.grab()); labels.push(`${d.label || 'Camera'}, zoomed to ${Math.round(zoom.max * 10) / 10}x`);
+          } catch { /* this camera would not zoom after all */ }
+        }
         await release(got.session);
       }
     } finally { ctx.restart(); }

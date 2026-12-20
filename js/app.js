@@ -1,6 +1,6 @@
 // The page: one screen at a time. Live view, the blink, then the result and what is read from it.
 import { $, el } from './dom.js';
-import { openCamera, capture, allows, guard, release, sleep, SAYS } from './camera.js';
+import { openCamera, torchCamera, capture, allows, guard, release, sleep, SAYS } from './camera.js';
 import { develop } from './develop.js';
 import { paint, patch, underLight, warmth, matches, hexOf, CARD, labelFor, chooseLights, underRoomLight } from './light.js';
 import { isLaptopHost } from './art.js';
@@ -66,13 +66,18 @@ async function start(note, deviceId) {
   $('go').disabled = true;
   $('retry').hidden = true;
   say(note ?? 'Opening the camera.');
-  const got = await (globalThis.twoLightsCamera ?? openCamera)($('video'), deviceId);
+  const open = globalThis.twoLightsCamera ?? openCamera;
+  const got = deviceId ? await open($('video'), deviceId) : await torchCamera($('video'), open);
   if (got.problem) { say(got.problem); $('retry').hidden = false; return; }
   session = got.session;
   guard(session, () => { session = null; $('go').disabled = true; $('retry').hidden = false; $('video').srcObject = null; say(SAYS.hidden); });
   can = allows(session.track);
   listCaps();
-  if (!can.torch) { say(SAYS.torch); $('retry').hidden = false; return; }
+  if (!can.torch) {
+    const n = got.tried?.length ?? 0;
+    say(SAYS.torch + (n > 1 ? ` Tried ${n} rear cameras: ${got.tried.join('; ')}.` : ''));
+    $('retry').hidden = false; return;
+  }
   $('go').disabled = false;
   say(note ?? 'Ready. Hold the phone steady, then press the button.');
 }
@@ -211,7 +216,7 @@ $('send').onclick = async () => {
 
 $('again').onclick = () => { result = null; white = null; start(); };
 
-const art = initArt({ session: () => session, result: () => result, drop: () => { session = null; }, open: id => (globalThis.twoLightsCamera ?? openCamera)($('video'), id), restart: () => start() });
+const art = initArt({ session: () => session, result: () => result, drop: () => { session = null; }, open: (id, opts) => (globalThis.twoLightsCamera ?? openCamera)($('video'), id, undefined, opts), restart: () => start() });
 listCaps();
 start().finally(() => { document.documentElement.dataset.ready = 'yes'; });
 addEventListener('pagehide', () => { if (session) release(session); });

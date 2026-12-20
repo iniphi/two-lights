@@ -18,10 +18,10 @@ export const SAYS = {
 
 export const problemFor = e => SAYS[e?.name] ?? `The camera would not open${e?.name ? ` (${e.name})` : ''}.`;
 
-export async function openCamera(video, deviceId, media = globalThis.navigator?.mediaDevices) {
+export async function openCamera(video, deviceId, media = globalThis.navigator?.mediaDevices, { zoom = false } = {}) {
   if (!globalThis.isSecureContext || !media?.getUserMedia) return { problem: SAYS.secure };
   let stream;
-  try { stream = await media.getUserMedia({ video: { ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: 'environment' }), width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); } catch (e) { return { problem: problemFor(e) }; }
+  try { stream = await media.getUserMedia({ video: { ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: 'environment' }), width: { ideal: 1280 }, height: { ideal: 720 }, ...(zoom ? { zoom: true } : {}) }, audio: false }); } catch (e) { return { problem: problemFor(e) }; }
   const track = stream.getVideoTracks()[0];
   if (!track) { stream.getTracks().forEach(t => t.stop()); return { problem: SAYS.NotFoundError }; }
   video.srcObject = stream;
@@ -35,6 +35,51 @@ export async function openCamera(video, deviceId, media = globalThis.navigator?.
     return { data: context.getImageData(0, 0, w, h).data, width: w, height: h };
   };
   return { session: { track, grab, stream, closed: false } };
+}
+
+const KEPT = 'two-lights-camera';
+
+/** Some phones say what a camera can do only once it is running, or once asked for photo settings. */
+async function wake(track) {
+  try { if (globalThis.ImageCapture) await new globalThis.ImageCapture(track).getPhotoCapabilities(); } catch { /* not every phone has it */ }
+  for (let i = 0; i < 10 && !allows(track).torch; i++) await sleep(100);
+}
+
+/**
+ * A phone with several rear lenses may give the browser one with no torch beside it. Open the one kept
+ * from last time, else the one the browser picks, else each rear camera in turn, and keep the first that
+ * can switch its torch. Resolves as openCamera does, with `tried` naming what was tried when none could.
+ */
+export async function torchCamera(video, open = openCamera, media = globalThis.navigator?.mediaDevices, store = globalThis.localStorage) {
+  const tried = [], seen = new Set();
+  let last = null;
+  const attempt = async id => {
+    const got = await open(video, id, media);
+    if (got.problem) return got;
+    const track = got.session.track, own = track.getSettings?.().deviceId ?? id;
+    if (own) seen.add(own);
+    await wake(track);
+    if (allows(track).torch) { if (own) store?.setItem?.(KEPT, own); return got; }
+    tried.push(track.label || 'a camera');
+    if (last) await release(last.session);
+    last = got;
+    return null;
+  };
+  const keep = got => { if (last && last !== got) release(last.session); return got; };
+  const kept = store?.getItem?.(KEPT);
+  let got = kept ? await attempt(kept) : null;
+  if (got?.problem) got = null;                     // the kept one is gone: start again
+  got ??= await attempt(undefined);
+  if (got) return keep(got);
+  const rear = (await media.enumerateDevices?.().catch(() => []) ?? [])
+    .filter(d => d.kind === 'videoinput' && !seen.has(d.deviceId) && !/front|user/i.test(d.label));
+  for (const d of rear) {
+    got = await attempt(d.deviceId);
+    if (got && !got.problem) return keep(got);
+  }
+  if (!last) return got ?? { problem: SAYS.torch };
+  last.tried = tried;
+  return last;
 }
 
 /** Which of these the phone lets us lock, from what it says it can do. */

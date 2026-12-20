@@ -1,5 +1,5 @@
 // Keeps the page's own files so it opens with no network. Network first, so a new version is never hidden by an old one.
-const CACHE = 'two-lights-1';
+const CACHE = 'two-lights-2';
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
   'js/app.js', 'js/art.js', 'js/artpage.js', 'js/camera.js', 'js/develop.js', 'js/dom.js', 'js/light.js', 'js/share.js'];
 
