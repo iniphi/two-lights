@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="application-name" content="iniphi two lights">
+<meta name="color-scheme" content="light dark">
+<title>Two lights</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#474ba0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header>
+  <p class="kicker">iniphi</p>
+  <h1>Two lights</h1>
+</header>
+<p id="say" role="status"></p>
+<p id="secure-note" hidden>The camera needs an https address; this page is not on one, so it cannot open the camera.</p>
+<main>
+  <div id="stage"><video id="video" playsinline muted autoplay></video></div>
+
+  <section id="live" data-screen aria-labelledby="live-h">
+    <h2 id="live-h">Ready</h2>
+    <p id="how">Hold the phone square on to the thing, about 40 cm away, with the card beside it.</p>
+    <button id="go" class="big" disabled>Hold still and press</button>
+    <button id="retry" hidden>Try the camera again</button>
+    <details id="allows">
+      <summary>What this phone's camera allows</summary>
+      <ul id="caps"></ul>
+    </details>
+  </section>
+
+  <section id="hold" data-screen hidden aria-labelledby="hold-h">
+    <h2 id="hold-h">Hold still</h2>
+    <progress id="bar" max="1" value="0" aria-label="Blinking the torch"></progress>
+    <p>The torch is blinking. It takes about three seconds.</p>
+  </section>
+
+  <section id="result" data-screen hidden aria-labelledby="result-h">
+    <h2 id="result-h" class="sr">Result</h2>
+    <div id="figure">
+      <div id="wrap"><canvas id="pic" tabindex="0" aria-label="The picture. Tap a place, or use the arrow keys and Enter."></canvas><span id="cursor" class="pin ghost" hidden></span></div>
+      <div id="views" role="group" aria-label="Which light to show">
+        <button data-view="torch" aria-pressed="true">Torch light</button>
+        <button data-view="room" aria-pressed="false">Room light</button>
+        <button data-view="photo" aria-pressed="false">As photographed</button>
+      </div>
+    </div>
+    <div id="side">
+      <p id="prompt"></p>
+      <button id="nocard" hidden>I have no card</button>
+      <div id="room-line" hidden>
+        <div class="swrow"><span class="sw" id="room-sw"></span><p id="room-text"></p></div>
+        <div class="swrow"><p id="room-label"></p><button id="relabel"></button></div>
+      </div>
+      <div id="spot" hidden>
+        <div id="spots"></div>
+        <button id="copy">Copy the hex codes</button>
+        <div id="lightsrow" role="group" aria-label="The room's light to show this thing under">
+          <button id="daylight" aria-pressed="false">Daylight</button>
+          <button id="lamplight" aria-pressed="false">Lamplight</button>
+        </div>
+        <div class="swrow"><span class="sw" id="under-sw"></span><p><span id="under-name"></span> <code id="under-hex"></code></p></div>
+        <p id="under-note" class="small"></p>
+        <p class="small">An estimate from three colour channels, not a spectrum.</p>
+      </div>
+      <button id="match" disabled>Do these two match?</button>
+      <p id="verdict"></p>
+      <div class="row">
+        <button id="save">Save</button>
+        <button id="share" hidden>Share</button>
+        <button id="send" hidden>Send to the laptop</button>
+        <button id="again">Take another</button>
+      </div>
+    </div>
+  </section>
+
+  <details id="art">
+    <summary>Art: triple shots</summary>
+    <div id="art-body">
+      <div class="mode">
+        <h3>Three-colour shot</h3>
+        <p>Three pictures, the first kept as red, the second as green, the third as blue, with no lining up. Take it from the live view.</p>
+        <label>Time between them <input id="gap" type="range" min="0.1" max="2" step="0.1" value="0.3"> <output id="gap-out">0.3 s</output></label>
+        <button id="art-rgb">Take the three-colour shot</button>
+      </div>
+      <div class="mode">
+        <h3>Three lights</h3>
+        <p>From the last blink: the torch alone, the room alone, and both. The slider blends the torch alone into the room alone.</p>
+        <label>Torch alone to room alone <input id="mix" type="range" min="0" max="1" step="0.01" value="0"></label>
+        <button id="art-lights" disabled>Make it from the last blink</button>
+      </div>
+      <div class="mode">
+        <h3>Three cameras</h3>
+        <p>One frame from each rear camera, one after another, side by side. Take it from the live view.</p>
+        <button id="art-cams">Take a frame from each rear camera</button>
+      </div>
+      <p id="art-say" role="status"></p>
+      <canvas id="art-pic" hidden aria-label="The art picture"></canvas>
+      <div class="row"><button id="art-save" hidden>Save</button><button id="art-share" hidden>Share</button></div>
+    </div>
+  </details>
+</main>
+</body>
+</html>
